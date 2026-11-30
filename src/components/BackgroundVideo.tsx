@@ -61,7 +61,7 @@ export function BackgroundVideo({ videoUrl, fallbackImage }: BackgroundVideoProp
         src={posterImage}
         alt=""
         referrerPolicy="no-referrer"
-        className={`absolute inset-0 w-full h-full object-cover brightness-[0.42] contrast-[1.06] transition-opacity duration-700 ${
+        className={`absolute inset-0 w-full h-full object-cover brightness-[0.20] contrast-[1.06] transition-opacity duration-700 ${
           showVideo && videoReady ? 'opacity-0' : 'opacity-100'
         }`}
       />
