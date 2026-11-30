@@ -42,7 +42,7 @@ export function CursorGlow() {
         setVisible(true);
       }
 
-      const target = e.target as HTMLElement | null;
+      const target = e.target instanceof Element ? e.target : null;
       const isInteractive = Boolean(target?.closest(INTERACTIVE_SELECTOR));
       setHovering(isInteractive);
     };

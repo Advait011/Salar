@@ -24,18 +24,31 @@ export const requireAuth = async (
   }
 
   const token = authHeader.split('Bearer ')[1];
+  let decodedToken: DecodedIdToken;
   try {
-    const decodedToken = await adminAuth.verifyIdToken(token);
-    req.user = decodedToken;
+    decodedToken = await adminAuth.verifyIdToken(token);
+  } catch (error) {
+    console.error('Error verifying Firebase ID token:', error);
+    return res.status(401).json({
+      error: 'Unauthorized: Invalid or expired Google sign-in token.',
+    });
+  }
+
+  req.user = decodedToken;
+
+  try {
     const dbUser = await getOrCreateUser(
       decodedToken.uid,
       decodedToken.email || ''
     );
     req.dbUser = dbUser;
-    next();
+    return next();
   } catch (error) {
-    console.error('Error verifying Firebase ID token:', error);
-    return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    console.error('Database error during admin session verification:', error);
+    return res.status(503).json({
+      error:
+        'Database is not connected on this deployment. Add SQL_HOST, SQL_USER, SQL_PASSWORD, and SQL_DB_NAME in your Vercel Environment Variables (with SQL_SSL=true for remote Postgres), or sign in via the Cloud Run app URL.',
+    });
   }
 };
 

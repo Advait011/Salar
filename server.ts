@@ -4,7 +4,6 @@ import fs from 'fs';
 import crypto from 'crypto';
 import multer from 'multer';
 import dotenv from 'dotenv';
-import { createServer as createViteServer } from 'vite';
 import { requireAdmin, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
   createEnquiry,
@@ -39,8 +38,12 @@ const UPLOADS_DIR = process.env.VERCEL
   ? path.resolve('/tmp', 'uploads')
   : path.resolve(ROOT_DIR, 'uploads');
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Could not initialize uploads directory:', err);
 }
 
 app.use(express.json({ limit: '2mb' }));
@@ -526,6 +529,7 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

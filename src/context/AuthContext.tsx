@@ -41,7 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (!res.ok) {
-        throw new Error('Failed to verify session with server');
+        const body = await res.json().catch(() => null);
+        const serverMessage =
+          body && typeof body.error === 'string'
+            ? body.error
+            : `Server verification failed (HTTP ${res.status}). Check your deployment environment variables and logs.`;
+        throw new Error(serverMessage);
       }
       const data = await res.json();
       setDbUser(data.user || null);
@@ -49,7 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error('Auth sync error:', err);
       setDbUser(null);
-      setError('Unable to verify admin privileges. Please sign in again.');
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to verify admin privileges. Please sign in again.'
+      );
     } finally {
       setLoading(false);
     }
