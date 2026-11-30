@@ -8,6 +8,7 @@ import { PortfolioSection } from '../components/PortfolioSection';
 import { PricingSection } from '../components/PricingSection';
 import { ProcessSection } from '../components/ProcessSection';
 import { WhyChooseUsSection } from '../components/WhyChooseUsSection';
+import { FounderSection } from '../components/FounderSection';
 import { Testimonials } from '../components/Testimonials';
 import { FAQ } from '../components/FAQ';
 import { ContactSection } from '../components/ContactSection';
@@ -48,6 +49,7 @@ export function HomePage({
       />
       <ProcessSection />
       <WhyChooseUsSection />
+      <FounderSection />
       <Testimonials />
       <FAQ />
       <ContactSection initialService={selectedServiceForContact} />

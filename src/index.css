@@ -43,6 +43,13 @@
   }
 }
 
+html.custom-cursor-active,
+html.custom-cursor-active *,
+html.custom-cursor-active *::before,
+html.custom-cursor-active *::after {
+  cursor: none !important;
+}
+
 @keyframes marquee-scroll {
   0% {
     transform: translate3d(0, 0, 0);

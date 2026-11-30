@@ -29,6 +29,7 @@ export function CursorGlow() {
     if (!finePointer || reducedMotion) return;
 
     setEnabled(true);
+    document.documentElement.classList.add('custom-cursor-active');
 
     const handleMove = (e: MouseEvent) => {
       dotX.set(e.clientX);
@@ -57,12 +58,15 @@ export function CursorGlow() {
     window.addEventListener('mousemove', handleMove, { passive: true });
     window.addEventListener('mousedown', handleDown, { passive: true });
     window.addEventListener('mouseup', handleUp, { passive: true });
+    document.addEventListener('mouseenter', handleMove, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
 
     return () => {
+      document.documentElement.classList.remove('custom-cursor-active');
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mousedown', handleDown);
       window.removeEventListener('mouseup', handleUp);
+      document.removeEventListener('mouseenter', handleMove);
       document.removeEventListener('mouseleave', handleLeave);
     };
   }, [dotX, dotY, glowX, glowY]);
@@ -89,7 +93,7 @@ export function CursorGlow() {
           scale: pressed ? 0.8 : hovering ? 1.45 : 1,
         }}
         transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none fixed top-0 left-0 z-[90] w-7 h-7 rounded-full border border-[#A5FF00]/80"
+        className="pointer-events-none fixed top-0 left-0 z-[9998] w-7 h-7 rounded-full border border-[#A5FF00]/85"
       />
 
       {/* Precision solid neon-green cursor point */}
@@ -101,7 +105,7 @@ export function CursorGlow() {
           scale: pressed ? 0.75 : hovering ? 1.25 : 1,
         }}
         transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none fixed top-0 left-0 z-[91] w-2.5 h-2.5 rounded-full bg-[#A5FF00] shadow-[0_0_12px_rgba(165,255,0,0.9)]"
+        className="pointer-events-none fixed top-0 left-0 z-[9999] w-2.5 h-2.5 rounded-full bg-[#A5FF00] ring-1 ring-black/25 shadow-[0_0_12px_rgba(165,255,0,0.9)]"
       />
     </>
   );

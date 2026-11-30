@@ -623,6 +623,42 @@ export function AdminPage() {
                   </div>
                 </div>
 
+                {/* Founder Portrait Upload */}
+                <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-[#A5FF00] uppercase tracking-wider">
+                      Founder Section Portrait
+                    </p>
+                    <p className="mt-1 text-xs text-[#A0A0A0]">
+                      Upload a custom portrait image to display immediately in the Meet The Founder section on the Home &amp; About pages.
+                    </p>
+                  </div>
+                  <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-white/15 hover:border-[#A5FF00] text-xs font-semibold text-white cursor-pointer shrink-0">
+                    <Upload className="w-3.5 h-3.5 text-[#A5FF00]" />
+                    <span>Upload Founder Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleFileUpload(
+                          e,
+                          async () => {
+                            await refresh();
+                            flashNotice('Founder portrait updated.');
+                          },
+                          {
+                            title: 'Founder Portrait',
+                            category: 'Founder',
+                            description: 'Founder headshot displayed in Meet The Founder section',
+                            isPublicAsset: true,
+                          }
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+
                 {/* Configurable Global Reach Stats */}
                 <div className="pt-4 border-t border-white/10">
                   <p className="text-xs font-semibold text-[#A5FF00] uppercase tracking-wider mb-4">

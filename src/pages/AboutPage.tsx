@@ -5,6 +5,7 @@ import { usePageSeo } from '../hooks/usePageSeo';
 import { GlobalReachSection } from '../components/GlobalReachSection';
 import { ProcessSection } from '../components/ProcessSection';
 import { WhyChooseUsSection } from '../components/WhyChooseUsSection';
+import { FounderSection } from '../components/FounderSection';
 import { ResilientImage } from '../components/ResilientImage';
 
 export function AboutPage() {
@@ -75,6 +76,7 @@ export function AboutPage() {
         </div>
       </section>
 
+      <FounderSection />
       <GlobalReachSection />
       <ProcessSection />
       <WhyChooseUsSection />
