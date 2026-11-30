@@ -2,39 +2,43 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { getAuth, type Auth } from 'firebase-admin/auth';
 
-function resolveFirebaseProjectId(): string | undefined {
+function resolveFirebaseProjectId(): string {
   if (process.env.FIREBASE_PROJECT_ID) {
     return process.env.FIREBASE_PROJECT_ID;
   }
 
-  const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    path.resolve(process.cwd(), 'firebase-applet-config.json'),
-    path.resolve(currentDir, '../firebase-applet-config.json'),
-    path.resolve(currentDir, '../../firebase-applet-config.json'),
-  ];
+  try {
+    const currentDir = path.dirname(fileURLToPath(import.meta.url));
+    const candidates = [
+      path.resolve(process.cwd(), 'firebase-applet-config.json'),
+      path.resolve(currentDir, '../firebase-applet-config.json'),
+      path.resolve(currentDir, '../../firebase-applet-config.json'),
+    ];
 
-  for (const configPath of candidates) {
-    try {
+    for (const configPath of candidates) {
       if (fs.existsSync(configPath)) {
         const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as {
           projectId?: string;
         };
         if (parsed.projectId) return parsed.projectId;
       }
-    } catch {
-      // Try next candidate
     }
+  } catch {
+    // Fallback to default public projectId below
   }
 
-  return undefined;
+  return 'phat-builder-fq7xb';
 }
 
-if (!getApps().length) {
-  const projectId = resolveFirebaseProjectId();
-  initializeApp(projectId ? { projectId } : undefined);
-}
+let cachedAuth: Auth | null = null;
 
-export const adminAuth = getAuth();
+export function getAdminAuth(): Auth {
+  if (cachedAuth) return cachedAuth;
+  if (!getApps().length) {
+    initializeApp({ projectId: resolveFirebaseProjectId() });
+  }
+  cachedAuth = getAuth();
+  return cachedAuth;
+}

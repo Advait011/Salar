@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin.ts';
 import { verifyAdminSessionToken } from '../lib/admin-auth.ts';
 import { getOrCreateUser } from '../db/repository.ts';
 
@@ -41,7 +41,7 @@ export const requireAuth = async (
   // 2. Fallback: verify Firebase ID token if provided
   let decodedToken: DecodedIdToken;
   try {
-    decodedToken = await adminAuth.verifyIdToken(token);
+    decodedToken = await getAdminAuth().verifyIdToken(token);
   } catch (error) {
     console.error('Error verifying auth token:', error);
     return res.status(401).json({

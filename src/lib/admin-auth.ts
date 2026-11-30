@@ -72,6 +72,7 @@ function parseStoredRoleHash(raw: string): { salt: string; hash: string } | null
 
 async function loadClaimedCredential(): Promise<StoredCredential | null> {
   if (inMemoryCredential) return inMemoryCredential;
+  if (!process.env.SQL_HOST) return null;
   try {
     const rows = await db
       .select()
@@ -154,29 +155,31 @@ export async function claimFirstRunAdminPassword(
   const { salt, hash } = hashPasswordScrypt(passwordInput);
   const storedValue = `scrypt:${salt}:${hash}`;
 
-  // Persist to PostgreSQL when available; always keep in-memory copy as atomic lock
-  try {
-    const inserted = await db
-      .insert(users)
-      .values({
-        uid: CREDENTIAL_UID,
-        email: normalizedEmail,
-        role: storedValue,
-      })
-      .onConflictDoNothing({ target: users.uid })
-      .returning();
+  // Persist to PostgreSQL when configured; always keep in-memory copy as atomic lock
+  if (process.env.SQL_HOST) {
+    try {
+      const inserted = await db
+        .insert(users)
+        .values({
+          uid: CREDENTIAL_UID,
+          email: normalizedEmail,
+          role: storedValue,
+        })
+        .onConflictDoNothing({ target: users.uid })
+        .returning();
 
-    if (inserted.length === 0) {
-      // Another request claimed it first
-      await loadClaimedCredential();
-      return {
-        ok: false,
-        status: 403,
-        error: 'Admin password has already been claimed. Please sign in.',
-      };
+      if (inserted.length === 0) {
+        // Another request claimed it first
+        await loadClaimedCredential();
+        return {
+          ok: false,
+          status: 403,
+          error: 'Admin password has already been claimed. Please sign in.',
+        };
+      }
+    } catch (err) {
+      console.warn('Could not persist claimed admin hash to DB (using in-memory lock):', err);
     }
-  } catch (err) {
-    console.warn('Could not persist claimed admin hash to DB (using in-memory lock):', err);
   }
 
   inMemoryCredential = {

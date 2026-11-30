@@ -320,7 +320,28 @@ function mapAsset(row: typeof mediaAssets.$inferSelect): MediaAssetDTO {
   };
 }
 
+function getFallbackBootstrapData(): BootstrapPayload {
+  return {
+    settings: mapSettings({ id: 0, ...DEFAULT_SITE_SETTINGS, updatedAt: new Date() }),
+    services: DEFAULT_SERVICES.map((s, idx) => mapService({ id: idx + 1, ...s })),
+    projects: DEFAULT_PROJECTS.map((p, idx) => mapProject({ id: idx + 1, ...p })),
+    pricing: DEFAULT_PRICING_PLANS.map((pl, idx) => mapPricing({ id: idx + 1, ...pl })),
+    testimonials: DEFAULT_TESTIMONIALS.map((t, idx) =>
+      mapTestimonial({ id: idx + 1, ...t, createdAt: new Date() })
+    ),
+    clientLogos: [],
+    faqs: DEFAULT_FAQS.map((f, idx) => mapFaq({ id: idx + 1, ...f })),
+    assets: DEFAULT_MEDIA_ASSETS.map((a, idx) =>
+      mapAsset({ id: idx + 1, ...a, createdAt: new Date() })
+    ),
+  };
+}
+
 export async function getBootstrapData(): Promise<BootstrapPayload> {
+  if (!process.env.SQL_HOST) {
+    return getFallbackBootstrapData();
+  }
+
   try {
     await ensureSeeded();
     const [
@@ -365,8 +386,8 @@ export async function getBootstrapData(): Promise<BootstrapPayload> {
       assets: assetRows.map(mapAsset),
     };
   } catch (error) {
-    console.error('getBootstrapData failed:', error);
-    throw new Error('Unable to load agency content.', { cause: error });
+    console.warn('getBootstrapData falling back to default content:', error);
+    return getFallbackBootstrapData();
   }
 }
 
@@ -480,6 +501,7 @@ export async function createEnquiry(input: {
 }
 
 export async function listEnquiries(): Promise<EnquiryDTO[]> {
+  if (!process.env.SQL_HOST) return [];
   try {
     const rows = await db.select().from(enquiries).orderBy(desc(enquiries.createdAt));
     return rows.map(mapEnquiry);
@@ -770,6 +792,11 @@ export async function deleteFaq(id: number): Promise<void> {
 
 // Media Assets CRUD
 export async function listAllMediaAssets(): Promise<MediaAssetDTO[]> {
+  if (!process.env.SQL_HOST) {
+    return DEFAULT_MEDIA_ASSETS.map((a, idx) =>
+      mapAsset({ id: idx + 1, ...a, createdAt: new Date() })
+    );
+  }
   try {
     const rows = await db.select().from(mediaAssets).orderBy(desc(mediaAssets.id));
     return rows.map(mapAsset);
