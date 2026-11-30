@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, type ChangeEvent } from 'react';
+import { useState, useEffect, useCallback, type ChangeEvent, type FormEvent } from 'react';
 import {
   LogOut,
   Save,
@@ -9,6 +9,8 @@ import {
   Loader2,
   Shield,
   ArrowLeft,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCms } from '../context/CmsContext';
@@ -54,9 +56,31 @@ export function AdminPage() {
     description: 'Protected CMS dashboard for managing SALAR TECH MEDIA content and enquiries.',
   });
 
-  const { firebaseUser, dbUser, loading: authLoading, error: authError, signInWithGoogle, logout, getToken } = useAuth();
+  const {
+    dbUser,
+    loading: authLoading,
+    needsSetup,
+    adminEmailHint,
+    error: authError,
+    signInWithCredentials,
+    setupAdminPassword,
+    logout,
+    getToken,
+  } = useAuth();
   const { data, refresh } = useCms();
   const { navigate } = useRouter();
+
+  const [loginEmail, setLoginEmail] = useState(adminEmailHint || 'salartechmedia@gmail.com');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [formValidationError, setFormValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (adminEmailHint) {
+      setLoginEmail(adminEmailHint);
+    }
+  }, [adminEmailHint]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [notice, setNotice] = useState<string | null>(null);
@@ -294,39 +318,140 @@ export function AdminPage() {
     );
   }
 
-  if (!firebaseUser || !dbUser) {
+  if (!dbUser) {
+    const handleAuthSubmit = async (e: FormEvent) => {
+      e.preventDefault();
+      setFormValidationError(null);
+
+      if (needsSetup) {
+        if (loginPassword.length < 8) {
+          setFormValidationError('Password must be at least 8 characters long.');
+          return;
+        }
+        if (loginPassword !== confirmPassword) {
+          setFormValidationError('Passwords do not match.');
+          return;
+        }
+        await setupAdminPassword(loginEmail, loginPassword);
+      } else {
+        if (!loginEmail.trim() || !loginPassword) {
+          setFormValidationError('Please enter your login ID and password.');
+          return;
+        }
+        await signInWithCredentials(loginEmail, loginPassword);
+      }
+      setLoginPassword('');
+      setConfirmPassword('');
+    };
+
+    const displayError = formValidationError || authError;
+
     return (
       <div className="min-h-screen bg-[#080808] flex items-center justify-center px-6 pt-28 pb-16">
-        <div className="w-full max-w-md rounded-2xl bg-[#101010] border border-white/10 p-8 sm:p-10 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-[#A5FF00]/15 border border-[#A5FF00]/40 text-[#A5FF00] flex items-center justify-center mx-auto mb-6">
-            <Shield className="w-6 h-6" />
+        <div className="w-full max-w-md rounded-2xl bg-[#101010] border border-white/10 p-8 sm:p-10">
+          <div className="text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#A5FF00]/15 border border-[#A5FF00]/40 text-[#A5FF00] flex items-center justify-center mx-auto mb-6">
+              <Shield className="w-6 h-6" />
+            </div>
+            <h1 className="font-display text-2xl font-bold text-white">
+              {needsSetup ? 'Set Admin Password' : 'SALAR TECH MEDIA Admin'}
+            </h1>
+            <p className="mt-3 text-sm text-[#A0A0A0] leading-relaxed">
+              {needsSetup
+                ? 'First-time setup: set the password for your authorized admin login ID to lock and access the CMS.'
+                : 'Sign in with your authorized login ID and password to manage studio content and enquiries.'}
+            </p>
           </div>
-          <h1 className="font-display text-2xl font-bold text-white">
-            SALAR TECH MEDIA Admin
-          </h1>
-          <p className="mt-3 text-sm text-[#A0A0A0] leading-relaxed">
-            Sign in with your authorized Google account to manage homepage content, services, portfolio projects, pricing, testimonials, media, and enquiries.
-          </p>
-          {authError && (
-            <p className="mt-4 text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3">
-              {authError}
+
+          {displayError && (
+            <p className="mt-5 text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-center">
+              {displayError}
             </p>
           )}
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="mt-7 w-full py-3.5 px-6 rounded-full bg-[#A5FF00] text-[#111111] font-display text-xs font-extrabold tracking-[0.06em] hover:scale-[1.01] transition-transform cursor-pointer"
-          >
-            SIGN IN WITH GOOGLE
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="mt-4 inline-flex items-center gap-1.5 text-xs text-[#A0A0A0] hover:text-white cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Website</span>
-          </button>
+
+          <form onSubmit={handleAuthSubmit} className="mt-6 space-y-4">
+            <div>
+              <label htmlFor="admin-email" className="block text-xs font-semibold text-white mb-1.5">
+                Login ID
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                autoComplete="username"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="salartechmedia@gmail.com"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#080808] border border-white/15 focus:border-[#A5FF00] text-sm text-white placeholder:text-[#666666] outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="admin-password" className="block text-xs font-semibold text-white mb-1.5">
+                {needsSetup ? 'Create Password' : 'Password'}
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-[#080808] border border-white/15 focus:border-[#A5FF00] text-sm text-white placeholder:text-[#666666] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A0A0A0] hover:text-white cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {needsSetup && (
+              <div>
+                <label
+                  htmlFor="admin-password-confirm"
+                  className="block text-xs font-semibold text-white mb-1.5"
+                >
+                  Confirm Password
+                </label>
+                <input
+                  id="admin-password-confirm"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm password"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#080808] border border-white/15 focus:border-[#A5FF00] text-sm text-white placeholder:text-[#666666] outline-none"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="mt-2 w-full py-3.5 px-6 rounded-full bg-[#A5FF00] text-[#111111] font-display text-xs font-extrabold tracking-[0.06em] hover:scale-[1.01] transition-transform cursor-pointer disabled:opacity-60"
+            >
+              {needsSetup ? 'SET PASSWORD & ENTER' : 'SIGN IN'}
+            </button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="inline-flex items-center gap-1.5 text-xs text-[#A0A0A0] hover:text-white cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Website</span>
+            </button>
+          </div>
         </div>
       </div>
     );

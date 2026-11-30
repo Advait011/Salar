@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
+import { verifyAdminSessionToken } from '../lib/admin-auth.ts';
 import { getOrCreateUser } from '../db/repository.ts';
 
 export interface AuthRequest extends Request {
@@ -24,13 +25,27 @@ export const requireAuth = async (
   }
 
   const token = authHeader.split('Bearer ')[1];
+
+  // 1. Verify signed server-issued Admin Bearer session token
+  const sessionPayload = verifyAdminSessionToken(token);
+  if (sessionPayload) {
+    req.dbUser = {
+      id: 0,
+      uid: sessionPayload.sub,
+      email: sessionPayload.email,
+      role: sessionPayload.role,
+    };
+    return next();
+  }
+
+  // 2. Fallback: verify Firebase ID token if provided
   let decodedToken: DecodedIdToken;
   try {
     decodedToken = await adminAuth.verifyIdToken(token);
   } catch (error) {
-    console.error('Error verifying Firebase ID token:', error);
+    console.error('Error verifying auth token:', error);
     return res.status(401).json({
-      error: 'Unauthorized: Invalid or expired Google sign-in token.',
+      error: 'Unauthorized: Invalid or expired session token.',
     });
   }
 

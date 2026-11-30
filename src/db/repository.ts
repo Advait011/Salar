@@ -36,7 +36,7 @@ import type {
   TestimonialDTO,
 } from '../types/cms.ts';
 
-const OWNER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'advaitpadhye19@gmail.com').toLowerCase();
+const OWNER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'salartechmedia@gmail.com').toLowerCase();
 
 function safeJsonParse<T>(raw: string, fallback: T): T {
   try {

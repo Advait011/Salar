@@ -1,6 +1,12 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, googleAuthProvider } from '../lib/firebase';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  type ReactNode,
+} from 'react';
 
 interface DbUser {
   id: number;
@@ -10,11 +16,13 @@ interface DbUser {
 }
 
 interface AuthContextValue {
-  firebaseUser: User | null;
   dbUser: DbUser | null;
   loading: boolean;
+  needsSetup: boolean;
+  adminEmailHint: string;
   error: string | null;
-  signInWithGoogle: () => Promise<void>;
+  signInWithCredentials: (email: string, password: string) => Promise<void>;
+  setupAdminPassword: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   getToken: () => Promise<string | null>;
 }
@@ -22,88 +30,119 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [dbUser, setDbUser] = useState<DbUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [adminEmailHint, setAdminEmailHint] = useState('salartechmedia@gmail.com');
   const [error, setError] = useState<string | null>(null);
 
-  const syncUser = useCallback(async (user: User | null) => {
-    if (!user) {
-      setDbUser(null);
-      setLoading(false);
-      return;
-    }
+  // Store Bearer session token strictly in memory (never localStorage or sessionStorage)
+  const sessionTokenRef = useRef<string | null>(null);
+
+  const checkStatus = useCallback(async () => {
     try {
-      const token = await user.getIdToken();
-      const res = await fetch('/api/auth/me', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        const serverMessage =
-          body && typeof body.error === 'string'
-            ? body.error
-            : `Server verification failed (HTTP ${res.status}). Check your deployment environment variables and logs.`;
-        throw new Error(serverMessage);
+      const res = await fetch('/api/auth/status');
+      if (res.ok) {
+        const payload = (await res.json()) as {
+          needsSetup?: boolean;
+          adminEmail?: string;
+        };
+        setNeedsSetup(Boolean(payload.needsSetup));
+        if (payload.adminEmail) {
+          setAdminEmailHint(payload.adminEmail);
+        }
       }
-      const data = await res.json();
-      setDbUser(data.user || null);
-      setError(null);
     } catch (err) {
-      console.error('Auth sync error:', err);
-      setDbUser(null);
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Unable to verify admin privileges. Please sign in again.'
-      );
+      console.error('Auth status check failed:', err);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-      syncUser(user);
-    });
-    return () => unsubscribe();
-  }, [syncUser]);
+    checkStatus();
+  }, [checkStatus]);
 
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithCredentials = useCallback(async (email: string, password: string) => {
     setError(null);
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleAuthProvider);
-      await syncUser(result.user);
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(
+          body && typeof body.error === 'string'
+            ? body.error
+            : `Sign-in failed (HTTP ${res.status}).`
+        );
+      }
+      sessionTokenRef.current = body.token || null;
+      setDbUser(body.user || null);
+      setNeedsSetup(false);
+      setError(null);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Sign-in cancelled or failed.';
-      setError(msg);
+      sessionTokenRef.current = null;
+      setDbUser(null);
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
+    } finally {
       setLoading(false);
     }
-  }, [syncUser]);
+  }, []);
+
+  const setupAdminPassword = useCallback(async (email: string, password: string) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(
+          body && typeof body.error === 'string'
+            ? body.error
+            : `Setup failed (HTTP ${res.status}).`
+        );
+      }
+      sessionTokenRef.current = body.token || null;
+      setDbUser(body.user || null);
+      setNeedsSetup(false);
+      setError(null);
+    } catch (err: unknown) {
+      sessionTokenRef.current = null;
+      setDbUser(null);
+      setError(err instanceof Error ? err.message : 'Unable to complete setup.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const logout = useCallback(async () => {
-    await signOut(auth);
-    setFirebaseUser(null);
+    sessionTokenRef.current = null;
     setDbUser(null);
+    setError(null);
   }, []);
 
   const getToken = useCallback(async () => {
-    if (!auth.currentUser) return null;
-    return auth.currentUser.getIdToken();
+    return sessionTokenRef.current;
   }, []);
 
   return (
     <AuthContext.Provider
       value={{
-        firebaseUser,
         dbUser,
         loading,
+        needsSetup,
+        adminEmailHint,
         error,
-        signInWithGoogle,
+        signInWithCredentials,
+        setupAdminPassword,
         logout,
         getToken,
       }}

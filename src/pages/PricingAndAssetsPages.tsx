@@ -74,7 +74,7 @@ export function AssetsPage() {
             Brand guidelines, studio media, and creative resources.
           </h1>
           <p className="mt-6 text-base sm:text-lg text-[#A0A0A0] leading-[1.65]">
-            Publicly shared assets curated by SALAR TECH MEDIA. Upload additional downloadable kits or visual media directly from the Admin Panel.
+            Publicly shared brand kits, studio lookbooks, and creative resources curated by SALAR TECH MEDIA.
           </p>
         </div>
 
@@ -83,10 +83,10 @@ export function AssetsPage() {
             <p className="font-display text-lg font-bold text-white">No public assets published yet.</p>
             <button
               type="button"
-              onClick={() => navigate('/admin')}
+              onClick={() => navigate('/contact')}
               className="mt-5 px-6 py-2.5 rounded-full bg-[#A5FF00] text-[#111111] text-xs font-bold cursor-pointer"
             >
-              Upload Assets in Admin
+              Request Press Kit
             </button>
           </div>
         ) : (

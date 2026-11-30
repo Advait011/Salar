@@ -48,7 +48,7 @@ export function WhatsAppButton() {
               </button>
             </div>
             <p className="mt-2 text-xs text-[#A0A0A0] leading-relaxed">
-              Add your official SALAR TECH MEDIA WhatsApp number in the Admin Panel under Contact Settings to launch direct WhatsApp chats.
+              Send us your project details through our enquiry form and our team will respond within 24 hours.
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <button
@@ -61,16 +61,6 @@ export function WhatsAppButton() {
               >
                 <span>Open Project Enquiry</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNoticeOpen(false);
-                  navigate('/admin');
-                }}
-                className="w-full py-2 px-4 rounded-full border border-white/15 text-xs font-medium text-white hover:border-[#A5FF00] transition-colors cursor-pointer"
-              >
-                Configure in Admin
               </button>
             </div>
           </motion.div>

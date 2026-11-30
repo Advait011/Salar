@@ -68,15 +68,15 @@ export function Testimonials() {
                 Genuine Client Reviews Only
               </p>
               <p className="mt-2 text-sm text-[#A0A0A0] leading-[1.65]">
-                SALAR TECH MEDIA never publishes fabricated testimonials. Verified client reviews added via the Admin Dashboard will automatically appear in this interactive carousel.
+                SALAR TECH MEDIA only publishes verified client feedback from completed engagements.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => navigate('/admin')}
+              onClick={() => navigate('/contact')}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-white/20 hover:border-[#A5FF00] text-xs font-bold text-white hover:text-[#A5FF00] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
             >
-              <span>Manage Reviews in Admin</span>
+              <span>Start a Project</span>
               <ArrowUpRight className="w-4 h-4" />
             </button>
           </div>

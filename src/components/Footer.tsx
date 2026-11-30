@@ -151,13 +151,6 @@ export function Footer() {
             >
               Terms &amp; Conditions
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin')}
-              className="text-white/60 hover:text-[#A5FF00] transition-colors cursor-pointer"
-            >
-              Admin
-            </button>
           </div>
         </div>
       </div>

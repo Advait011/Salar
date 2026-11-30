@@ -6,6 +6,15 @@ import multer from 'multer';
 import dotenv from 'dotenv';
 import { requireAdmin, requireAuth, type AuthRequest } from './src/middleware/auth.ts';
 import {
+  checkLoginRateLimit,
+  claimFirstRunAdminPassword,
+  clearLoginRateLimit,
+  getAdminAuthStatus,
+  issueAdminSessionToken,
+  recordFailedLogin,
+  verifyAdminCredentials,
+} from './src/lib/admin-auth.ts';
+import {
   createEnquiry,
   createMediaAsset,
   deleteClientLogo,
@@ -215,6 +224,74 @@ app.post('/api/enquiries', async (req, res) => {
 // ===================================================
 // AUTH & ADMIN API ROUTES
 // ===================================================
+app.get('/api/auth/status', async (_req, res) => {
+  try {
+    const status = await getAdminAuthStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Auth status error:', error);
+    res.status(500).json({ error: 'Unable to check authentication status.' });
+  }
+});
+
+app.post('/api/auth/setup', async (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const result = await claimFirstRunAdminPassword(email, password);
+    if (!result.ok) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    const token = issueAdminSessionToken(result.email);
+    return res.status(201).json({
+      token,
+      user: {
+        id: 0,
+        uid: 'local-admin',
+        email: result.email,
+        role: 'admin',
+      },
+    });
+  } catch (error) {
+    console.error('Admin setup error:', error);
+    return res.status(500).json({ error: 'Failed to complete admin setup.' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  const clientKey = req.ip || 'unknown';
+  const rate = checkLoginRateLimit(clientKey);
+  if (!rate.allowed) {
+    return res.status(429).json({
+      error: `Too many failed sign-in attempts. Please wait ${rate.retryAfterSec}s and try again.`,
+    });
+  }
+
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const result = await verifyAdminCredentials(email, password);
+    if (!result.ok) {
+      recordFailedLogin(clientKey);
+      return res.status(result.status).json({ error: result.error });
+    }
+    clearLoginRateLimit(clientKey);
+    const token = issueAdminSessionToken(result.email);
+    return res.json({
+      token,
+      user: {
+        id: 0,
+        uid: 'local-admin',
+        email: result.email,
+        role: 'admin',
+      },
+    });
+  } catch (error) {
+    console.error('Admin login error:', error);
+    return res.status(500).json({ error: 'Failed to verify credentials.' });
+  }
+});
+
 app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
   res.json({
     user: req.dbUser,
