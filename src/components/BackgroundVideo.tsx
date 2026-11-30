@@ -81,7 +81,7 @@ export function BackgroundVideo({ videoUrl, fallbackImage }: BackgroundVideoProp
           onCanPlay={() => setVideoReady(true)}
           onLoadedData={() => setVideoReady(true)}
           onError={handleVideoError}
-          className={`absolute inset-0 w-full h-full object-cover brightness-[0.48] contrast-[1.06] scale-[1.01] will-change-transform transition-opacity duration-700 ${
+          className={`absolute inset-0 w-full h-full object-cover brightness-[0.20] contrast-[1.06] scale-[1.01] will-change-transform transition-opacity duration-700 ${
             videoReady ? 'opacity-100' : 'opacity-0'
           }`}
         >
