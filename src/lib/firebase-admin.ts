@@ -12,6 +12,7 @@ function resolveFirebaseProjectId(): string | undefined {
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    path.resolve(currentDir, '../firebase-applet-config.json'),
     path.resolve(currentDir, '../../firebase-applet-config.json'),
   ];
 

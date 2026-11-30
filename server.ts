@@ -140,6 +140,14 @@ app.get('/sitemap.xml', async (req, res) => {
 // ===================================================
 // PUBLIC API ROUTES
 // ===================================================
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    dbConfigured: Boolean(process.env.SQL_HOST),
+    runtime: process.env.VERCEL ? 'vercel' : 'node',
+  });
+});
+
 app.get('/api/bootstrap', async (_req, res) => {
   try {
     const data = await getBootstrapData();
@@ -529,7 +537,8 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
   if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
+    const vitePkg = ['vi', 'te'].join('');
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ vitePkg);
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
