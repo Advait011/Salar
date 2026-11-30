@@ -33,7 +33,7 @@ export function HeroSection({ heroVideoUrl }: HeroSectionProps) {
           initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-          className="font-display font-bold tracking-[-0.04em] text-white leading-[1.03] max-w-[1400px]"
+          className="font-display font-bold tracking-[-0.04em] text-white leading-[1.03] max-w-[1400px] drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]"
           style={{
             fontSize: 'clamp(2.85rem, 7.2vw, 6.75rem)',
             textWrap: 'balance',
@@ -50,7 +50,7 @@ export function HeroSection({ heroVideoUrl }: HeroSectionProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-7 sm:mt-9 text-base sm:text-[20px] font-medium text-white/90 leading-[1.55] max-w-2xl"
+          className="mt-7 sm:mt-9 text-base sm:text-[20px] font-medium text-white/95 leading-[1.55] max-w-2xl drop-shadow-[0_2px_16px_rgba(0,0,0,0.8)]"
         >
           {settings.heroSubheadline}
         </motion.p>
