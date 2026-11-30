@@ -18,7 +18,7 @@ const GREETINGS = [
   '你好',
   'Olá',
   'Привет',
-  'Welcome',
+  'SALAR TECH MEDIA',
 ];
 
 const TOTAL_DURATION_MS = 4500;
